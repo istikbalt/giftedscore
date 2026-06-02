@@ -11,6 +11,7 @@ export default function Dashboard() {
   const [works, setWorks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [profileStats, setProfileStats] = useState(null);
 
   const fetchDashboardData = async () => {
     try {
@@ -19,6 +20,13 @@ export default function Dashboard() {
 
       const worksData = await apiFetch("/works");
       setWorks(worksData);
+
+      try {
+        const profileData = await apiFetch(`/profile/${userData.public_profile_slug}`);
+        setProfileStats(profileData.stats);
+      } catch (pErr) {
+        console.error("Error fetching profile stats:", pErr);
+      }
     } catch (err) {
       console.error(err);
       localStorage.removeItem("token");
@@ -37,6 +45,11 @@ export default function Dashboard() {
         try {
           const worksData = await apiFetch("/works");
           setWorks(worksData);
+
+          if (user) {
+            const profileData = await apiFetch(`/profile/${user.public_profile_slug}`);
+            setProfileStats(profileData.stats);
+          }
         } catch (e) {
           // ignore background fetch failures
         }
@@ -44,7 +57,7 @@ export default function Dashboard() {
     }, 8000);
 
     return () => clearInterval(interval);
-  }, [works.length]);
+  }, [works.length, user?.public_profile_slug]);
 
   const handleLogout = () => {
     localStorage.removeItem("token");
@@ -195,7 +208,9 @@ export default function Dashboard() {
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                   <div className="score-badge-large">
-                    <span className="score-badge-number">82</span>
+                    <span className="score-badge-number">
+                      {profileStats ? profileStats.overall_score : "..."}
+                    </span>
                     <span className="score-badge-text">CQ INDEX</span>
                   </div>
                   <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>

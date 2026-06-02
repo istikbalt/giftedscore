@@ -154,7 +154,7 @@ class ReportService:
             analysis.get("cultural_value_score", 0),
             analysis.get("visibility_potential_score", 0)
         ]
-        overall_score = int(sum(sub_scores) / len(sub_scores))
+        overall_score = int(round(sum(sub_scores) / len(sub_scores)))
         
         # 2. Creator Info & Overall Score block (Two Columns)
         info_html = f"""

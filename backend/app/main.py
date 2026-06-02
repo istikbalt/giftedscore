@@ -378,13 +378,13 @@ def get_public_profile(slug: str, db: Session = Depends(get_db)):
         for a in completed_analyses:
             sub = [a.originality_score, a.depth_score, a.technical_score, a.consistency_score, 
                    a.emotional_impact_score, a.cultural_value_score, a.visibility_potential_score]
-            total_scores.append(int(sum(sub) / len(sub)))
+            total_scores.append(int(round(sum(sub) / len(sub))))
             # Count strengths
             if a.strengths:
                 for s in a.strengths.split(";"):
                     strengths_counts[s] = strengths_counts.get(s, 0) + 1
                     
-        avg_score = int(sum(total_scores) / len(total_scores))
+        avg_score = int(round(sum(total_scores) / len(total_scores)))
         # Top 3 strengths
         sorted_strengths = sorted(strengths_counts.items(), key=lambda x: x[1], reverse=True)
         strongest_areas = [item[0] for item in sorted_strengths[:3]]
@@ -411,7 +411,7 @@ def get_public_profile(slug: str, db: Session = Depends(get_db)):
                 "work_type": w.work_type,
                 "description": w.description,
                 "created_at": w.created_at,
-                "overall_score": int(sum([
+                "overall_score": int(round(sum([
                     w.analysis_result.originality_score,
                     w.analysis_result.depth_score,
                     w.analysis_result.technical_score,
@@ -419,7 +419,7 @@ def get_public_profile(slug: str, db: Session = Depends(get_db)):
                     w.analysis_result.emotional_impact_score,
                     w.analysis_result.cultural_value_score,
                     w.analysis_result.visibility_potential_score
-                ]) / 7) if w.analysis_result else None
+                ]) / 7)) if w.analysis_result else None
             } for w in works
         ]
     }

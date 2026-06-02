@@ -283,17 +283,29 @@ def get_me(current_user: User = Depends(get_current_user)):
 def upload_work(
     background_tasks: BackgroundTasks,
     title: str = Form(...),
-    work_type: str = Form(...), # PDF, DOCX, TXT, JPG, PNG, LINK
+    work_type: str = Form(...), # PDF, DOCX, TXT, JPG, PNG, LINK, PASTE
     description: Optional[str] = Form(None),
     language: Optional[str] = Form("tr"),
     external_link: Optional[str] = Form(None),
     creator_type: Optional[str] = Form(None), # Allow per-work custom evaluation theme!
+    pasted_text: Optional[str] = Form(None), # Plain text pasted directly in the UI
     file: Optional[UploadFile] = File(None),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     file_path = None
-    if file:
+    
+    if work_type.upper() == "PASTE" and pasted_text:
+        # Save the pasted text to a file on the server so the parsing pipeline runs identically
+        import time
+        os.makedirs("./uploads", exist_ok=True)
+        file_name = f"pasted_{current_user.id}_{int(time.time())}.txt"
+        file_path = os.path.join("./uploads", file_name)
+        with open(file_path, "w", encoding="utf-8") as f:
+            f.write(pasted_text)
+        work_type = "TXT" # Process natively as a text file
+        
+    elif file:
         file_path = storage_service.save_file(file, current_user.id)
         
     work = Work(

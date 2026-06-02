@@ -11,11 +11,12 @@ export default function UploadWork() {
   
   const [formData, setFormData] = useState({
     title: "",
-    work_type: "TXT",
+    work_type: "PASTE",
     description: "",
     language: "en",
     external_link: "",
     creator_type: "Writer / Poet",
+    pasted_text: "",
   });
   
   const [file, setFile] = useState(null);
@@ -23,12 +24,13 @@ export default function UploadWork() {
   const [loading, setLoading] = useState(false);
 
   const workTypes = [
-    { value: "TXT", label: "Plain Text (.txt)" },
+    { value: "PASTE", label: "Copy-Paste Text (Metin Yapıştır)" },
+    { value: "TXT", label: "Plain Text File (.txt)" },
     { value: "PDF", label: "PDF Document (.pdf)" },
     { value: "DOCX", label: "Word Document (.docx)" },
-    { value: "JPG", label: "Image / Art (.jpg)" },
-    { value: "PNG", label: "Image / Art (.png)" },
-    { value: "LINK", label: "External Link / Portfolio" }
+    { value: "JPG", label: "Image / Art File (.jpg)" },
+    { value: "PNG", label: "Image / Art File (.png)" },
+    { value: "LINK", label: "External Link / URL" }
   ];
 
   useEffect(() => {
@@ -71,7 +73,11 @@ export default function UploadWork() {
         throw new Error("Please specify a title for your work.");
       }
 
-      if (formData.work_type !== "LINK" && !file) {
+      if (formData.work_type === "PASTE" && !formData.pasted_text) {
+        throw new Error("Please paste the writing content of your work.");
+      }
+
+      if (formData.work_type !== "LINK" && formData.work_type !== "PASTE" && !file) {
         throw new Error("Please select the file representing your work.");
       }
 
@@ -86,6 +92,10 @@ export default function UploadWork() {
       }
       
       submissionData.append("creator_type", formData.creator_type);
+      
+      if (formData.work_type === "PASTE") {
+        submissionData.append("pasted_text", formData.pasted_text);
+      }
       
       if (file) {
         submissionData.append("file", file);
@@ -199,7 +209,21 @@ export default function UploadWork() {
               </div>
             </div>
 
-            {formData.work_type === "LINK" ? (
+            {formData.work_type === "PASTE" ? (
+              <div className="form-group" style={{ marginBottom: '0' }}>
+                <label className="form-label">Paste Your Writing Content *</label>
+                <textarea
+                  name="pasted_text"
+                  className="form-input"
+                  rows="10"
+                  placeholder="Paste your poem, blog article, essay, or creative copy directly here..."
+                  value={formData.pasted_text}
+                  onChange={handleChange}
+                  required={formData.work_type === "PASTE"}
+                  style={{ resize: 'vertical', minHeight: '220px', lineHeight: '1.6', fontFamily: 'inherit' }}
+                />
+              </div>
+            ) : formData.work_type === "LINK" ? (
               <div className="form-group" style={{ marginBottom: '0' }}>
                 <label className="form-label">External Portfolio or Post URL *</label>
                 <input

@@ -287,6 +287,7 @@ def upload_work(
     description: Optional[str] = Form(None),
     language: Optional[str] = Form("tr"),
     external_link: Optional[str] = Form(None),
+    creator_type: Optional[str] = Form(None), # Allow per-work custom evaluation theme!
     file: Optional[UploadFile] = File(None),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
@@ -316,7 +317,7 @@ def upload_work(
         work.id,
         SessionLocal,
         current_user.name,
-        current_user.creator_type
+        creator_type or current_user.creator_type # Pass dynamic or fallback category
     )
     
     return work

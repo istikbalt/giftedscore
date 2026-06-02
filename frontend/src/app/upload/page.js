@@ -15,6 +15,7 @@ export default function UploadWork() {
     description: "",
     language: "en",
     external_link: "",
+    creator_type: "Writer / Poet",
   });
   
   const [file, setFile] = useState(null);
@@ -35,6 +36,10 @@ export default function UploadWork() {
       try {
         const userData = await apiFetch("/users/me");
         setUser(userData);
+        setFormData(prev => ({
+          ...prev,
+          creator_type: userData.creator_type || "Writer / Poet"
+        }));
       } catch (err) {
         localStorage.removeItem("token");
         router.push("/login");
@@ -79,6 +84,8 @@ export default function UploadWork() {
       if (formData.external_link) {
         submissionData.append("external_link", formData.external_link);
       }
+      
+      submissionData.append("creator_type", formData.creator_type);
       
       if (file) {
         submissionData.append("file", file);
@@ -145,6 +152,20 @@ export default function UploadWork() {
                 onChange={handleChange}
                 required
               />
+            </div>
+
+            <div className="form-group" style={{ marginBottom: '0' }}>
+              <label className="form-label">Evaluation Rubric / Category *</label>
+              <select
+                name="creator_type"
+                className="form-input form-select"
+                value={formData.creator_type}
+                onChange={handleChange}
+              >
+                <option value="Writer / Poet" style={{ background: 'var(--bg-surface)' }}>Writer / Poet (Yazar / Şair)</option>
+                <option value="Visual Artist" style={{ background: 'var(--bg-surface)' }}>Visual Artist (Görsel Sanatçı)</option>
+                <option value="Content Creator" style={{ background: 'var(--bg-surface)' }}>Content Creator (İçerik Üretici)</option>
+              </select>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>

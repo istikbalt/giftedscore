@@ -13,7 +13,7 @@ class OpenAIService:
             self.client = None
             print("[OpenAIService] WARNING: No OPENAI_API_KEY found. Mock analysis active.")
 
-    def analyze_work(self, file_content: str, title: str, work_type: str, creator_type: str, description: str = "") -> dict:
+    def analyze_work(self, file_content: str, title: str, work_type: str, creator_type: str, description: str = "", image_base64: str = None) -> dict:
         """
         Analyzes the uploaded work using OpenAI GPT-4o.
         If no API key is set, returns an elegant mock report in English.
@@ -55,6 +55,7 @@ class OpenAIService:
             4. Storytelling: Engaging structure, pacing, and flow.
             5. Consistency: Cohesion in tone and voice.
             6. Platform Suitability: Adaptability to specific social platforms and formats.
+            7. Visual Clarity: Clean delivery of media assets.
             """
 
         system_instruction = f"""
@@ -94,7 +95,21 @@ class OpenAIService:
         """
 
         try:
-            user_content = f"Here is the creative content for your evaluation:\n\n{file_content[:15000]}"
+            if image_base64:
+                user_content = [
+                    {
+                        "type": "text",
+                        "text": f"Here is the details of the creative work for your evaluation:\nTitle: {title}\nDescription: {description or 'N/A'}\n\nPlease evaluate the accompanying visual artwork image based on the rubric criteria."
+                    },
+                    {
+                        "type": "image_url",
+                        "image_url": {
+                            "url": f"data:image/jpeg;base64,{image_base64}"
+                        }
+                    }
+                ]
+            else:
+                user_content = f"Here is the creative content for your evaluation:\n\n{file_content[:15000]}"
             
             response = self.client.chat.completions.create(
                 model="gpt-4o",

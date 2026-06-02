@@ -109,19 +109,50 @@ def run_ai_analysis(work_id: int, db_session_maker, user_name: str, creator_type
         work.status = "analyzing"
         db.commit()
         
-        # Read the file content
+        # Read the file content or crawl link or convert image to base64
+        import base64
+        import urllib.request
+        import re
+        
         content_text = ""
+        image_base64 = None
+        
         if work.file_url and os.path.exists(work.file_url):
             try:
                 # Basic parser: Read raw text if TXT or extract metadata
                 if work.work_type in ("TXT", "DOCX", "PDF"):
                     with open(work.file_url, "r", encoding="utf-8", errors="ignore") as f:
                         content_text = f.read(5000) # Read first 5000 chars for analysis
+                elif work.work_type in ("JPG", "PNG", "JPEG"):
+                    with open(work.file_url, "rb") as img_f:
+                        image_base64 = base64.b64encode(img_f.read()).decode("utf-8")
             except Exception as e:
                 print(f"[BackgroundWorker] Error reading file: {e}")
                 
+        elif work.work_type == "LINK" and work.external_link:
+            try:
+                req = urllib.request.Request(
+                    work.external_link,
+                    headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'}
+                )
+                with urllib.request.urlopen(req, timeout=10) as response:
+                    html = response.read().decode('utf-8', errors='ignore')
+                    # Isolate body
+                    body_match = re.search(r'<body[^>]*>(.*?)</body>', html, re.IGNORECASE | re.DOTALL)
+                    text_content = body_match.group(1) if body_match else html
+                    # Strip scripts and styles
+                    text_content = re.sub(r'<script[^>]*>.*?</script>', '', text_content, flags=re.DOTALL | re.IGNORECASE)
+                    text_content = re.sub(r'<style[^>]*>.*?</style>', '', text_content, flags=re.DOTALL | re.IGNORECASE)
+                    # Strip HTML tags
+                    text_content = re.sub(r'<[^>]+>', ' ', text_content)
+                    # Clean whitespace
+                    text_content = re.sub(r'\s+', ' ', text_content).strip()
+                    content_text = text_content[:5000] # Use first 5000 chars
+            except Exception as e:
+                print(f"[BackgroundWorker] Error scraping URL {work.external_link}: {e}")
+                
         # If no text could be read, use the description
-        if not content_text:
+        if not content_text and not image_base64:
             content_text = work.description or f"This is a creative work of type {work.work_type} titled '{work.title}'."
             
         # Call OpenAI Service
@@ -130,7 +161,8 @@ def run_ai_analysis(work_id: int, db_session_maker, user_name: str, creator_type
             title=work.title,
             work_type=work.work_type,
             creator_type=creator_type,
-            description=work.description or ""
+            description=work.description or "",
+            image_base64=image_base64
         )
         
         # Save Analysis Result
